@@ -27,4 +27,28 @@ const getPokemones = async () => {
   }
 };
 
-module.exports = { getPokemones };
+const getPokemonById = async (id) => {
+  let client;
+  try {
+    if (!id || isNaN(id)) {
+      throw new Error("El ID proporcionado debe ser un número válido.");
+    }
+
+    client = await pool.connect();
+    const query = 'SELECT * FROM pokemones WHERE id = $1;';
+    const values = [id];
+
+    const { rows } = await client.query(query, values);
+    return rows.length > 0 ? rows[0] : null;
+  } catch (error) {
+    console.error("Error en getPokemonById:", error.message);
+    throw error;
+  } finally {
+    if (client) client.release();
+  }
+};
+
+module.exports = {
+  getPokemones,
+  getPokemonById
+};

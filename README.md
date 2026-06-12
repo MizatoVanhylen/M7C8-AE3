@@ -1,12 +1,16 @@
-# Actividad 1: Conectando y administrando PostgreSQL con Node.js
+# Actividad 2
 
-# Actividad 1: Conectando y administrando PostgreSQL con Node.js
+## 🚀 Respuestas Prácticas - Aprendizaje Esperado N° 2
 
-## 🗄️ Estructura de la Base de Datos (SQL)
+### Si gestionaras una base de datos con 1 millón de registros en una tabla, ¿Justificarías el uso de cursores?
 
-Para replicar la base de datos utilizada en este proyecto en pgAdmin, cree una base de datos llamada `pokedex` y ejecute el siguiente script en el Query Tool:
+**Sí, está totalmente justificado y es una necesidad crítica de arquitectura por las siguientes razones:**
 
-````sql
+1. **Optimización del uso de Memoria (RAM):** Si realizamos una consulta simple como `SELECT * FROM tabla` sobre un millón de filas, Node.js intentará mapear y cargar absolutamente todos los registros en la memoria RAM del servidor de aplicaciones de un solo viaje antes de procesarlos. Esto causaría de inmediato un desbordamiento de memoria (_Out of Memory Error_) o colapsaría el proceso single-thread de Node.js. El cursor lee de forma eficiente en bloques (_chunks_ o _batches_), manteniendo un uso de memoria bajo y constante.
+2. **Procesamiento en Lotes (Batching):** Un cursor nos permite usar métodos como `cursor.read(batchSize)`, descargando, por ejemplo, de a 2,000 o 5,000 registros por iteración. Una vez que el servidor procesa o transmite ese lote, la memoria se libera para recibir el siguiente, permitiendo trabajar con volúmenes masivos de datos de forma estable.
+3. **Mejora en la Latencia Inicial:** Al usar cursores no hay que esperar a que se procesen las 1,000,000 de filas en el motor de base de datos para empezar a responder. La aplicación puede empezar a recibir, transformar o transmitir los primeros bloques de inmediato (streaming de datos), mejorando drásticamente los tiempos de respuesta percibidos.
+
+```sql
 CREATE TABLE pokemones (
     id SERIAL PRIMARY KEY,
     name VARCHAR(100) NOT NULL,
@@ -21,23 +25,4 @@ INSERT INTO pokemones (name, type, experience, weight) VALUES
 ('Bulbasaur', 'Grass/Poison', 64, 6.9),
 ('Squirtle', 'Water', 63, 9.0),
 ('Gengar', 'Ghost/Poison', 250, 40.5);
-
-
-
-## Respuestas a las Preguntas Prácticas
-
-### a. ¿Por qué es mejor utilizar un pool de conexión, en vez de una simple?
-
-El uso de un **Pool de Conexiones** (`pg.Pool`) ofrece ventajas críticas frente a una conexión simple (`pg.Client`):
-
-1. **Rendimiento óptimo:** La conexión simple abre y cierra un canal de comunicación TCP con la base de datos por cada query, generando una alta latencia. El Pool mantiene un grupo de conexiones ya abiertas y preparadas para ser reutilizadas inmediatamente por cualquier petición entrante.
-2. **Eficiencia de recursos:** Cada conexión abierta en PostgreSQL consume memoria en el servidor. Si cientos de usuarios abrieran conexiones individuales al mismo tiempo, el sistema colapsaría. El Pool limita y gestiona de forma inteligente el número máximo de conexiones concurrentes reales.
-3. **Escalabilidad:** Permite atender múltiples peticiones concurrentes en aplicaciones web de alta demanda sin degradar la disponibilidad del servicio.
-
-### b. Genera un error en la conexión de la base de datos y explica qué tipo de error es.
-
-Si modificamos deliberadamente el archivo `.env` para escribir una contraseña errónea (`DB_PASSWORD=clave_incorrecta`), el servidor Node capturará y arrojará el siguiente mensaje en la consola al intentar consultar el endpoint `/pokemones`:
-
-```text
-Error al conectar a la base de datos: error: password authentication failed for user "postgres"
-````
+```
