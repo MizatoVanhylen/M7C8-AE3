@@ -12,36 +12,67 @@ const config = {
 
 const pool = new Pool(config);
 
-const getPokemones = async () => {
+const getActors = async () => {
   let client;
   try {
     client = await pool.connect();
-    const query = 'SELECT * FROM pokemones;';
-    const { rows: pokemones } = await client.query(query);
-    return pokemones;
+    const query = 'SELECT * FROM actors ORDER BY id ASC;';
+    const { rows } = await client.query(query);
+    return rows;
   } catch (error) {
-    console.error("Error en getPokemones:", error.message);
+    console.error("Error en getActors:", error.message);
     throw error;
   } finally {
     if (client) client.release();
   }
 };
 
-const getPokemonById = async (id) => {
+const insertActor = async (name, birthdate, nationality) => {
   let client;
   try {
-    if (!id || isNaN(id)) {
-      throw new Error("El ID proporcionado debe ser un número válido.");
-    }
-
     client = await pool.connect();
-    const query = 'SELECT * FROM pokemones WHERE id = $1;';
+    const query = 'INSERT INTO actors (name, birthdate, nationality) VALUES ($1, $2, $3) RETURNING *;';
+    const values = [name, birthdate, nationality];
+
+    const result = await client.query(query, values);
+    return result; // Devuelve el objeto completo para evaluar rowCount
+  } catch (error) {
+    console.error("Error en insertActor:", error.message);
+    throw error;
+  } finally {
+    if (client) client.release();
+  }
+}
+
+const updateActorNationality = async (id, nationality) => {
+  let client;
+  try {
+    client = await pool.connect();
+    const query = 'UPDATE actors SET nationality = $1 WHERE id = $2 RETURNING *;';
+    const values = [nationality, id];
+
+    const result = await client.query(query, values);
+    return result;
+  } catch (error) {
+    console.error("Error en updateActorNationality:", error.message);
+    throw error;
+  } finally {
+    if (client) client.release();
+  }
+};
+
+
+const deleteActor = async (id) => {
+  let client;
+  try {
+    client = await pool.connect();
+    const query = 'DELETE FROM actors WHERE id = $1 RETURNING *;';
     const values = [id];
 
-    const { rows } = await client.query(query, values);
-    return rows.length > 0 ? rows[0] : null;
+    const result = await client.query(query, values);
+    return result;
   } catch (error) {
-    console.error("Error en getPokemonById:", error.message);
+    console.error("Error en deleteActor:", error.message);
     throw error;
   } finally {
     if (client) client.release();
@@ -49,6 +80,8 @@ const getPokemonById = async (id) => {
 };
 
 module.exports = {
-  getPokemones,
-  getPokemonById
+  getActors,
+  insertActor,
+  updateActorNationality,
+  deleteActor
 };

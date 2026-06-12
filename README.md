@@ -1,14 +1,19 @@
 # Actividad 2
 
-## 🚀 Respuestas Prácticas - Aprendizaje Esperado N° 2
+# Actividad 3: Operaciones de Modificación de Datos (CRUD) - Tabla Actors
 
-### Si gestionaras una base de datos con 1 millón de registros en una tabla, ¿Justificarías el uso de cursores?
+## 📝 Respuestas de Control Técnico
 
-**Sí, está totalmente justificado y es una necesidad crítica de arquitectura por las siguientes razones:**
+### 1. ¿Qué variable de pg.Result es utilizada para contar el número de registros afectados?
 
-1. **Optimización del uso de Memoria (RAM):** Si realizamos una consulta simple como `SELECT * FROM tabla` sobre un millón de filas, Node.js intentará mapear y cargar absolutamente todos los registros en la memoria RAM del servidor de aplicaciones de un solo viaje antes de procesarlos. Esto causaría de inmediato un desbordamiento de memoria (_Out of Memory Error_) o colapsaría el proceso single-thread de Node.js. El cursor lee de forma eficiente en bloques (_chunks_ o _batches_), manteniendo un uso de memoria bajo y constante.
-2. **Procesamiento en Lotes (Batching):** Un cursor nos permite usar métodos como `cursor.read(batchSize)`, descargando, por ejemplo, de a 2,000 o 5,000 registros por iteración. Una vez que el servidor procesa o transmite ese lote, la memoria se libera para recibir el siguiente, permitiendo trabajar con volúmenes masivos de datos de forma estable.
-3. **Mejora en la Latencia Inicial:** Al usar cursores no hay que esperar a que se procesen las 1,000,000 de filas en el motor de base de datos para empezar a responder. La aplicación puede empezar a recibir, transformar o transmitir los primeros bloques de inmediato (streaming de datos), mejorando drásticamente los tiempos de respuesta percibidos.
+Se utiliza la propiedad **`rowCount`**[cite: 886, 914]. [cite_start]El objeto devuelto tras la ejecución de consultas con la librería `pg` incluye este parámetro que indica de forma precisa cuántas filas resultaron modificadas, añadidas o removidas por la instrucción SQL ejecutada.
+
+### 2. ¿Cómo podrías evitar la eliminación de datos accidentalmente?
+
+Se pueden aplicar las siguientes metodologías de seguridad:
+**Consultas Parametrizadas estrictas:** Obligar a que todo proceso de borrado viaje indexado por parámetros posicionales seguros (`$1`) ligados a campos únicos e inmutables, evitando ejecuciones accidentales generalizadas.
+
+- **Borrado Lógico (Soft Delete):** Consiste en implementar una columna de control de estado en las tablas (por ejemplo, un campo booleano `is_active`). En lugar de destruir el registro físicamente con un `DELETE`, se ejecuta un `UPDATE` desactivando el campo, de modo que la información no se pierda del disco.
 
 ```sql
 CREATE TABLE pokemones (
@@ -25,4 +30,22 @@ INSERT INTO pokemones (name, type, experience, weight) VALUES
 ('Bulbasaur', 'Grass/Poison', 64, 6.9),
 ('Squirtle', 'Water', 63, 9.0),
 ('Gengar', 'Ghost/Poison', 250, 40.5);
+```
+
+## 📝 Como se solicito se mantuvo el proyecto pero se agrego la siguiente tabla
+
+```sql
+CREATE TABLE actors (
+    id SERIAL PRIMARY KEY,
+    name TEXT NOT NULL,
+    birthdate DATE NOT NULL,
+    nationality TEXT NOT NULL
+);
+
+INSERT INTO actors (name, birthdate, nationality) VALUES
+('Leonardo DiCaprio', '1974-11-11', 'American'),
+('Pedro Pascal', '1975-04-02', 'Chilean'),
+('Natalie Portman', '1981-06-09', 'Israeli-American'),
+('Cillian Murphy', '1976-05-25', 'Irish'),
+('Margot Robbie', '1990-07-02', 'Australian');
 ```
